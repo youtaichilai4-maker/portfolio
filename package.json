@@ -6,8 +6,15 @@
     "dev": "next dev -p 3001",
     "dev:3000": "next dev -p 3000",
     "build": "next build",
-    "start": "next start",
-    "lint": "next lint"
+    "lint": "next lint",
+    "db:migrate:local": "wrangler d1 migrations apply portfolio-notes --local --persist-to .wrangler/state -c workers/site/wrangler.jsonc",
+    "db:migrate": "wrangler d1 migrations apply portfolio-notes --remote -c workers/site/wrangler.jsonc",
+    "notes:site": "next build && npm run dev -w @portfolio/site",
+    "notes:admin": "npm run build -w @portfolio/admin && npm run dev -w @portfolio/admin",
+    "notes:editor": "npm run dev:editor -w @portfolio/admin",
+    "deploy:site": "next build && npm run deploy -w @portfolio/site",
+    "deploy:admin": "npm run deploy -w @portfolio/admin",
+    "typecheck:workers": "npm run typecheck -w @portfolio/site && npm run typecheck -w @portfolio/admin"
   },
   "dependencies": {
     "@react-three/drei": "^9.122.0",
@@ -31,5 +38,8 @@
     "postcss": "^8.4.0",
     "tailwindcss": "^3.4.0",
     "typescript": "^5"
-  }
+  },
+  "workspaces": [
+    "workers/*"
+  ]
 }

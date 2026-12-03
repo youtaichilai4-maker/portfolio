@@ -1,0 +1,27 @@
+{
+  "name": "@portfolio/admin",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev --persist-to ../../.wrangler/state --port 8788",
+    "dev:editor": "vite",
+    "build": "vite build",
+    "deploy": "vite build && wrangler deploy",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.editor.json"
+  },
+  "dependencies": {
+    "@shikijs/langs": "^3.0.0",
+    "@shikijs/themes": "^3.0.0",
+    "hono": "^4.10.0",
+    "jose": "^6.0.0",
+    "katex": "0.16.22",
+    "marked": "^16.0.0",
+    "shiki": "^3.0.0"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^4.20251101.0",
+    "typescript": "^5",
+    "vite": "^7.0.0",
+    "wrangler": "^4.40.0"
+  }
+}

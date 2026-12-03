@@ -2,6 +2,11 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Page ↔ /notes navigations are full document loads; let the browser cross-fade them. */
+@view-transition {
+    navigation: auto;
+}
+
 @layer base {
     /* No `scroll-behavior: smooth` here — Lenis (app/components/SmoothScroll.tsx)
        owns smooth scrolling via its own rAF loop; native CSS smooth-scroll
