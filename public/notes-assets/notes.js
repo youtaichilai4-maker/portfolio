@@ -145,6 +145,44 @@
             });
         }
     });
+    /* ── images: tap to open at full resolution (phones can't read a shrunk screenshot) ── */
+    const imgs = $$(".imgf img");
+    if (imgs.length) {
+        imgs.forEach((img) => {
+            const cap = img.parentElement.querySelector(".cap");
+            if (cap) cap.insertAdjacentHTML("beforeend", '<span class="zoom-hint">⤢ タップで拡大</span>');
+        });
+        const z = document.createElement("div");
+        z.className = "zoom";
+        z.setAttribute("role", "dialog");
+        z.setAttribute("aria-modal", "true");
+        z.setAttribute("aria-label", "画像を拡大表示");
+        z.innerHTML = '<div class="zoom-bar"><span>タップで等倍 / 全体を切り替え</span><button type="button">閉じる ✕</button></div><img alt="">';
+        document.body.append(z);
+        const zi = z.querySelector("img");
+        const close = () => {
+            z.classList.remove("open", "actual");
+            document.documentElement.style.overflow = "";
+        };
+        z.querySelector("button").addEventListener("click", close);
+        addEventListener("keydown", (e) => { if (e.key === "Escape" && z.classList.contains("open")) close(); });
+        zi.addEventListener("click", () => {
+            // natural size in CSS px (screenshots are usually taken at 2x)
+            zi.style.width = z.classList.toggle("actual") ? Math.round(zi.naturalWidth / Math.min(devicePixelRatio || 1, 2)) + "px" : "";
+        });
+        imgs.forEach((img) =>
+            img.addEventListener("click", () => {
+                zi.src = img.currentSrc || img.src;
+                zi.alt = img.alt;
+                zi.style.width = "";
+                z.classList.add("open");
+                z.scrollTo(0, 0);
+                document.documentElement.style.overflow = "hidden";
+                z.querySelector("button").focus();
+            }),
+        );
+    }
+
     // Figures run in opaque-origin iframes; they may only report their height.
     addEventListener("message", (e) => {
         const d = e.data;
