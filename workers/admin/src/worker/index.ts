@@ -44,7 +44,8 @@ type PostListRow = {
     dirty: number;
 };
 
-app.get("/api/config", (c) => c.json({ publicOrigin: c.env.PUBLIC_ORIGIN, email: c.get("email") }));
+// The signed-in address is never sent to the page, so it cannot end up in a screenshot.
+app.get("/api/config", (c) => c.json({ publicOrigin: c.env.PUBLIC_ORIGIN }));
 
 app.get("/api/posts", async (c) => {
     const { results } = await c.env.DB.prepare(

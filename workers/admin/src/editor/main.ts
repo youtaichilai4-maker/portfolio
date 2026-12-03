@@ -742,10 +742,9 @@ addEventListener("resize", () => highlight(ta.value));
 /* ───────── boot ───────── */
 (async () => {
     try {
-        const cfg = await api<{ publicOrigin: string; email: string }>("/api/config");
+        const cfg = await api<{ publicOrigin: string }>("/api/config");
         publicOrigin = cfg.publicOrigin.replace(/\/$/, "");
         $<HTMLAnchorElement>("#brand").href = publicOrigin + "/";
-        $("#who").textContent = cfg.email;
         posts = await api<ListItem[]>("/api/posts");
     } catch (e) {
         toast(`読み込みに失敗: ${esc((e as Error).message)}`, true);
