@@ -1,0 +1,4 @@
+# Copy to .dev.vars (gitignored) for local development only.
+# The bypass is honoured solely for requests to localhost / 127.0.0.1.
+DEV_AUTH_BYPASS=true
+ADMIN_EMAIL=you@example.com

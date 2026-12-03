@@ -5,12 +5,15 @@ import { useEffect, useState } from "react";
 import { PROFILE } from "../data";
 import MagneticLink from "./MagneticLink";
 
+// `notes/` is a directory, not a section: it leaves the page for /notes
+// (rendered by the Cloudflare Worker from D1), so it is a plain link.
 const navItems = [
-    { label: "Intro", href: "#intro" },
-    { label: "About", href: "#about" },
-    { label: "Skills", href: "#skills" },
-    { label: "Experiences", href: "#experiences" },
-];
+    { label: "Intro", href: "#intro", file: "md", hideOnPhone: true },
+    { label: "About", href: "#about", file: "md", hideOnPhone: false },
+    { label: "Skills", href: "#skills", file: "md", hideOnPhone: false },
+    { label: "Experiences", href: "#experiences", file: "md", hideOnPhone: false },
+    { label: "Notes", href: "/notes", file: "dir", hideOnPhone: false },
+] as const;
 
 export default function Navigation() {
     const [scrolled, setScrolled] = useState(false);
@@ -57,9 +60,16 @@ export default function Navigation() {
                                 key={item.href}
                                 href={item.href}
                                 strength={10}
-                                className="font-mono text-[10px] sm:text-xs md:text-sm text-zinc-400 hover:text-thz-cyan transition-colors inline-block whitespace-nowrap"
+                                className={`font-mono text-[10px] sm:text-xs md:text-sm text-zinc-400 hover:text-thz-cyan transition-colors whitespace-nowrap ${
+                                    item.hideOnPhone ? "hidden sm:inline-block" : "inline-block"
+                                }`}
                             >
-                                {item.label.toLowerCase()}.md
+                                {item.label.toLowerCase()}
+                                {item.file === "dir" ? (
+                                    <span className="text-thz-cyan">/</span>
+                                ) : (
+                                    ".md"
+                                )}
                             </MagneticLink>
                         ))}
                     </div>

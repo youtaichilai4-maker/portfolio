@@ -1,0 +1,39 @@
+// Admin: the note editor + write API. Deployed on its own hostname that sits
+// entirely behind Cloudflare Access (only ADMIN_EMAIL may sign in). The Worker
+// re-checks the Access JWT on every request — including static assets — and
+// answers 404 to anything else, so the editor is never served to anyone else.
+{
+  "$schema": "../../node_modules/wrangler/config-schema.json",
+  "name": "portfolio-admin",
+  "main": "src/worker/index.ts",
+  "compatibility_date": "2026-06-01",
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    // Never let the platform serve the editor's files before the auth check.
+    "run_worker_first": true
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "portfolio-notes",
+      // Same database as workers/site — replace with the real id.
+      "database_id": "308c3a85-5dc0-4498-9e09-15d44f736409",
+      "migrations_dir": "../../migrations"
+    }
+  ],
+  "r2_buckets": [{ "binding": "IMAGES", "bucket_name": "portfolio-notes-images" }],
+  "vars": {
+    // Where the public site lives (used for "open ↗" links). Set after the first deploy.
+    "PUBLIC_ORIGIN": "https://portfolio.youtaichilai4.workers.dev",
+    // From Zero Trust → Settings: "<team>.cloudflareaccess.com".
+    "ACCESS_TEAM_DOMAIN": "yuta-akase-pf.cloudflareaccess.com",
+    // From the Access application's "Application Audience (AUD) Tag".
+    "ACCESS_AUD": "5132aa63d4d718a141cf28b4b8b12bb647934a1b27724d1a4439a50cbddf00a2"
+  },
+  // ADMIN_EMAIL is a secret: `wrangler secret put ADMIN_EMAIL` (kept out of git).
+  // Preview URLs would be another hostname for the same code; keep only the protected one.
+  "preview_urls": false,
+  "observability": { "enabled": true }
+}

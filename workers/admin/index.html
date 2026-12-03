@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>admin · notes/</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Noto+Sans+JP:wght@400;500;700&display=swap">
+</head>
+<body>
+<header class="bar">
+  <div class="b-left">
+    <a class="brand" id="brand" href="/">yuta_akase</a>
+    <span class="crumb mono">/ admin / notes /</span>
+    <span id="fname">—</span>
+    <span class="chip" id="status" data-s="idle" role="status"><i></i><span>—</span></span>
+  </div>
+  <div class="seg" role="group" aria-label="表示モード">
+    <button type="button" data-mode="write" aria-pressed="false">write</button>
+    <button type="button" data-mode="split" aria-pressed="true">split</button>
+    <button type="button" data-mode="preview" aria-pressed="false">preview</button>
+  </div>
+  <div class="b-right">
+    <details class="more" id="more">
+      <summary aria-label="その他の操作">⋯</summary>
+      <div class="menu" role="menu">
+        <a role="menuitem" id="m-open" href="#" target="_blank" rel="noopener">公開ページを開く ↗</a>
+        <button type="button" role="menuitem" id="m-unpublish">非公開に戻す</button>
+        <button type="button" role="menuitem" id="m-delete" class="danger">削除…</button>
+      </div>
+    </details>
+    <button type="button" class="pub" id="publish">publish <kbd>⌘↵</kbd></button>
+  </div>
+</header>
+
+<div class="shell" id="shell" data-mode="split">
+  <aside class="side" aria-label="記事一覧">
+    <div class="side-h"><span>notes/</span><button type="button" id="new">+ new</button></div>
+    <label class="grep"><span aria-hidden="true">grep</span><input type="search" id="grep" placeholder="title, slug…" aria-label="記事を検索"></label>
+    <ul class="files" id="files"></ul>
+    <div class="side-foot mono"><span id="cnt"></span><br><span id="who"></span><br><button type="button" id="rerender">↻ 公開記事を再変換</button></div>
+  </aside>
+
+  <section class="pane src" aria-label="Markdown ソース">
+    <div class="tools" role="toolbar" aria-label="挿入">
+      <button type="button" data-ins="h2" title="見出し">H2</button>
+      <button type="button" data-ins="b" title="強調">B</button>
+      <button type="button" data-ins="link" title="リンク">link</button>
+      <button type="button" data-ins="sn" title="傍注 ^[...]">^[note]</button>
+      <span class="sep"></span>
+      <button type="button" data-ins="im" title="インライン数式">$x$</button>
+      <button type="button" data-ins="bm" title="ブロック数式">$$</button>
+      <button type="button" data-ins="code" title="コード">```</button>
+      <button type="button" data-ins="fig" title="HTML の図">&lt;fig&gt;</button>
+      <button type="button" data-ins="note" title="コラム">:::note</button>
+      <button type="button" data-ins="img" title="画像を R2 にアップロード">img ↑</button>
+      <input type="file" id="file" accept="image/png,image/jpeg,image/webp,image/gif,image/avif" hidden>
+      <span class="hint">paste / drop で画像アップロード</span>
+    </div>
+    <div class="src-scroll" id="srcScroll">
+      <div class="src-wrap">
+        <div id="hl" aria-hidden="true"></div>
+        <textarea id="ta" spellcheck="false" autocomplete="off" autocapitalize="off" aria-label="Markdown ソース"></textarea>
+      </div>
+    </div>
+  </section>
+
+  <div class="divider" id="divider" role="separator" aria-orientation="vertical" aria-label="ペインの幅を変更"></div>
+
+  <section class="pane out" id="outPane" aria-label="プレビュー">
+    <div class="out-h mono"><span>preview — <b id="url">/notes/…</b></span><span id="rt">render —</span></div>
+    <div class="out-scroll" id="outScroll"><article class="art preview body" id="out"></article></div>
+  </section>
+</div>
+
+<footer class="status mono">
+  <span>Ln <b id="ln">1</b>, Col <b id="col">1</b></span>
+  <span><b id="chars">0</b> 字 · 約 <b id="mins">0</b> min</span>
+  <span>figures <b id="figs">0</b> · eq <b id="eqs">0</b></span>
+  <span class="sp"></span>
+  <span class="hide-sm">⌘S save · ⌘↵ publish</span>
+  <span id="where" class="ok">D1</span>
+</footer>
+
+<canvas id="emit" aria-hidden="true"></canvas>
+<dialog id="dlg" aria-labelledby="dlg-t"></dialog>
+<div id="toast" role="status" aria-live="polite"></div>
+<script type="module" src="/src/editor/main.ts"></script>
+</body>
+</html>

@@ -1,0 +1,27 @@
+// Public site: the Next.js static export (portfolio) + /notes rendered from D1.
+// This Worker only ever READS posts; every write lives in the separate admin Worker.
+{
+  "$schema": "../../node_modules/wrangler/config-schema.json",
+  "name": "portfolio",
+  "main": "src/index.tsx",
+  "compatibility_date": "2026-06-01",
+  "assets": {
+    "directory": "../../out",
+    "binding": "ASSETS",
+    "not_found_handling": "404-page",
+    "html_handling": "auto-trailing-slash",
+    // Everything else is served straight from the static export without invoking the Worker.
+    "run_worker_first": ["/notes", "/notes/*", "/img/*"]
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "portfolio-notes",
+      // Replace with the id printed by `wrangler d1 create portfolio-notes`.
+      "database_id": "308c3a85-5dc0-4498-9e09-15d44f736409",
+      "migrations_dir": "../../migrations"
+    }
+  ],
+  "r2_buckets": [{ "binding": "IMAGES", "bucket_name": "portfolio-notes-images" }],
+  "observability": { "enabled": true }
+}
