@@ -75,7 +75,7 @@ public/notes-assets/  reader CSS/JS (shipped with the static export)
 - Markdown is rendered **in the editor** (marked + KaTeX + Shiki) and stored as HTML, so the public Worker only reads a row and fills a template.
 - Supported in posts: GFM, `$…$` / `$$…$$`, fenced code, `^[sidenote]`, `:::note … :::`, images (paste / drop → R2), and
   ` ```html-figure caption="…" ` blocks, which run in a sandboxed iframe (`allow-scripts`, no same-origin).
-- Public pages are edge-cached with stale-while-revalidate (fresh for 5 min). The Cache API only works on a custom domain; on `*.workers.dev` every request reads D1 (well within the free tier).
+- Public pages are edge-cached with stale-while-revalidate (fresh for 5 min), so a publish can take up to ~5 minutes to appear. Each response carries `x-notes-cache: hit | stale | miss`.
 - Autosave writes only `draft_md`; the public page changes only on **publish**.
 
 ### Local development

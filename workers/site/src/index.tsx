@@ -14,7 +14,7 @@ const app = new Hono<{ Bindings: Env }>();
 // Pages are kept for a day, but anything older than FRESH_SECONDS is served
 // once more while a fresh copy is rebuilt in the background — so an edit
 // shows up within a few minutes and no reader ever waits on D1.
-// (The Cache API is a no-op on *.workers.dev; it activates on a custom domain.)
+// The cache is per data center, so a publish can take up to FRESH_SECONDS to show everywhere.
 const FRESH_SECONDS = 300;
 
 async function cached(c: C, build: () => Promise<Response>): Promise<Response> {
