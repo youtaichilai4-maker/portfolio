@@ -1,12 +1,9 @@
 "use client";
 
 import { ReactNode } from "react";
-import { CodeLine, EmitBand, ParticleDirective } from "../components/SplitPane";
 
-// One markdown document drives both panes: the left pane shows its source
-// line-by-line, the right pane renders the same blocks. Block ids are the
-// 1-based line number where the block starts, so hovering a source line can
-// light up the rendered block it produced (and vice versa).
+// A tiny markdown subset for the page's own copy (data.ts): headings, paragraphs,
+// lists, images and <details>, plus **bold** and `code` inline.
 
 export type MdBlock =
     | { kind: "h1"; text: string; line: number; end: number }
@@ -110,19 +107,6 @@ export function parseDoc(source: string): MdDoc {
     return { lines, bodyStart, blocks: parseRange(lines, bodyStart, lines.length) };
 }
 
-/** Block id (start line) for every source line that belongs to a block. */
-function lineOwners(blocks: MdBlock[], out = new Map<number, number>()) {
-    for (const b of blocks) {
-        if (b.kind === "details") {
-            out.set(b.line, b.line);
-            lineOwners(b.blocks, out);
-            continue;
-        }
-        for (let n = b.line; n <= b.end; n++) out.set(n, b.line);
-    }
-    return out;
-}
-
 // ---------------------------------------------------------------------------
 // Inline: **bold** and `code`
 // ---------------------------------------------------------------------------
@@ -153,126 +137,4 @@ export function renderInline(text: string): ReactNode[] {
             }
             return <span key={i}>{p}</span>;
         });
-}
-
-function highlightInline(text: string): ReactNode[] {
-    return text
-        .split(INLINE_RE)
-        .filter((p) => p.length > 0)
-        .map((p, i) => {
-            if (p.startsWith("**") && p.endsWith("**")) {
-                return (
-                    <span key={i}>
-                        <span className="text-zinc-500">**</span>
-                        <span className="text-thz-amber">{p.slice(2, -2)}</span>
-                        <span className="text-zinc-500">**</span>
-                    </span>
-                );
-            }
-            if (p.startsWith("`") && p.endsWith("`")) {
-                return (
-                    <span key={i} className="text-thz-cyan/90">
-                        {p}
-                    </span>
-                );
-            }
-            return <span key={i}>{p}</span>;
-        });
-}
-
-// ---------------------------------------------------------------------------
-// Source (left pane) highlighting
-// ---------------------------------------------------------------------------
-
-function highlightLine(raw: string, inFrontmatter: boolean): ReactNode | null {
-    const ln = raw.trimEnd();
-    if (ln === "") return null;
-    if (ln.trim() === "---") return <span className="text-zinc-500">---</span>;
-    if (ln.startsWith("@particles")) {
-        const density = ln.match(/density=([\d.]+)/)?.[1];
-        return <ParticleDirective density={density ? Number(density) : undefined} />;
-    }
-    if (ln.startsWith("<!--")) return <EmitBand />;
-    if (inFrontmatter) {
-        const kv = ln.match(/^([\w-]+):\s*(.*)$/);
-        if (kv) {
-            return (
-                <>
-                    <span className="text-thz-cyan">{kv[1]}</span>
-                    <span className="text-zinc-500">: </span>
-                    <span className="text-thz-amber">{kv[2]}</span>
-                </>
-            );
-        }
-    }
-    const heading = ln.match(/^(#{1,3}\s)(.+)$/);
-    if (heading) {
-        return (
-            <>
-                <span className="text-thz-cyan">{heading[1]}</span>
-                <span className="text-zinc-100 font-semibold">{heading[2]}</span>
-            </>
-        );
-    }
-    const img = ln.trim().match(IMG_RE);
-    if (img) {
-        return (
-            <>
-                <span className="text-zinc-500">![</span>
-                <span className="text-zinc-300">{img[1]}</span>
-                <span className="text-zinc-500">](</span>
-                <span className="text-thz-cyan/80 underline decoration-dotted">{img[2]}</span>
-                <span className="text-zinc-500">)</span>
-            </>
-        );
-    }
-    if (ln.trim().startsWith("<")) {
-        const sm = ln.trim().match(SUMMARY_RE);
-        if (sm) {
-            return (
-                <>
-                    <span className="text-rose-300/80">&lt;summary&gt;</span>
-                    <span className="text-zinc-300">{sm[1]}</span>
-                    <span className="text-rose-300/80">&lt;/summary&gt;</span>
-                </>
-            );
-        }
-        return <span className="text-rose-300/80">{ln.trim()}</span>;
-    }
-    const bullet = ln.match(/^(\s*-\s)(.+)$/);
-    if (bullet) {
-        return (
-            <>
-                <span className="text-thz-cyan">{bullet[1]}</span>
-                <span className="text-zinc-300">{highlightInline(bullet[2])}</span>
-            </>
-        );
-    }
-    return <span className="text-zinc-300">{highlightInline(ln)}</span>;
-}
-
-export function sourceLines(doc: MdDoc): CodeLine[] {
-    const owners = lineOwners(doc.blocks);
-    return doc.lines.map((raw, i) => ({
-        n: i + 1,
-        render: highlightLine(raw, i > 0 && i < doc.bodyStart - 1),
-        block: owners.get(i + 1),
-    }));
-}
-
-/** Find the n-th body block of a kind (optionally the one right after an h2 with that text). */
-export function findBlock<K extends MdBlock["kind"]>(
-    doc: MdDoc,
-    kind: K,
-    afterHeading?: string
-): Extract<MdBlock, { kind: K }> | undefined {
-    const bs = doc.blocks;
-    if (afterHeading) {
-        const h = bs.findIndex((b) => b.kind === "h2" && b.text === afterHeading);
-        if (h < 0) return undefined;
-        return bs.slice(h + 1).find((b) => b.kind === kind) as
-            | Extract<MdBlock, { kind: K }>
-            | undefined;
-    }
-    return bs.find((b) => b.kind === kind) as Extract<MdBlock, { kind: K }> | undefined;
 }

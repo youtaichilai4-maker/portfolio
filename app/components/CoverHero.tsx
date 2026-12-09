@@ -1,7 +1,6 @@
 "use client";
 
-import { motion } from "framer-motion";
-import { useEffect, useRef, useState } from "react";
+import { ReactNode, useEffect, useRef } from "react";
 import { useReducedMotion } from "../hooks/useReducedMotion";
 
 type Color = [number, number, number];
@@ -40,32 +39,19 @@ function lerp(a: number, b: number, t: number) {
     return a + (b - a) * t;
 }
 
-export default function CoverHero() {
+/**
+ * Full-viewport particle title. `titleY` places the assembled "Physics × ML"
+ * (fraction of the section height) so the overlay below it has room;
+ * `children` is that overlay.
+ */
+export default function CoverHero({ children, titleY = 0.5 }: { children?: ReactNode; titleY?: number }) {
     const canvasRef = useRef<HTMLCanvasElement>(null);
     const wrapRef = useRef<HTMLDivElement>(null);
     const measureRef = useRef<HTMLSpanElement>(null);
-    const [ready, setReady] = useState(false);
-    const [captionVisible, setCaptionVisible] = useState(false);
     const reduced = useReducedMotion();
     // Mouse position in canvas-local (CSS px) space, plus whether it's
     // currently inside the section — a ref so pointer moves never re-render.
     const pointerRef = useRef({ x: 0, y: 0, active: false });
-
-    useEffect(() => {
-        // Safety fallback — guarantee scroll-indicator reveal even if the
-        // particle arrival threshold is not reached cleanly. Also fires
-        // immediately when reduced-motion is active.
-        const fallback = setTimeout(() => setReady(true), reduced ? 0 : 4200);
-        return () => clearTimeout(fallback);
-    }, [reduced]);
-
-    useEffect(() => {
-        // Name/affiliation caption shows immediately on load — recruiters
-        // should see who this is within ~1s, independent of the particle
-        // assembly spectacle above it (which still gates the scroll cue).
-        const id = requestAnimationFrame(() => setCaptionVisible(true));
-        return () => cancelAnimationFrame(id);
-    }, []);
 
     useEffect(() => {
         if (reduced) return;
@@ -129,7 +115,7 @@ export default function CoverHero() {
             const octx = offs.getContext("2d")!;
             octx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-            let fontSize = Math.min(240, Math.max(56, W * 0.135));
+            let fontSize = Math.min(210, Math.max(56, W * 0.125));
             const fontFamily = measureRef.current
                 ? getComputedStyle(measureRef.current).fontFamily
                 : '"Fraunces", Georgia, serif';
@@ -152,7 +138,7 @@ export default function CoverHero() {
 
             const totalW = metrics.width;
             const textX = (W - totalW) / 2;
-            const textY = H / 2;
+            const textY = H * titleY;
 
             octx.fillText(text, textX, textY);
 
@@ -355,7 +341,6 @@ export default function CoverHero() {
 
                 if (arrived / particles.length >= 0.9 && !allArrivedTime) {
                     allArrivedTime = elapsed;
-                    setReady(true);
                 }
 
                 if (sectionVisible) scheduleFrame(frame);
@@ -393,7 +378,7 @@ export default function CoverHero() {
     return (
         <section
             ref={wrapRef}
-            className="relative w-full h-screen bg-slate-ink overflow-hidden"
+            className="relative w-full h-[100svh] min-h-[680px] bg-slate-ink overflow-hidden"
         >
             {/* Background equations & decorative sketches */}
             <div aria-hidden className="absolute inset-0 pointer-events-none select-none">
@@ -500,7 +485,8 @@ export default function CoverHero() {
             {reduced && (
                 <div
                     aria-hidden="true"
-                    className="absolute inset-0 flex items-center justify-center px-8 pointer-events-none select-none"
+                    className="absolute inset-x-0 -translate-y-1/2 flex justify-center px-8 pointer-events-none select-none"
+                    style={{ top: `${titleY * 100}%` }}
                 >
                     <p className="font-display font-extrabold tracking-tight text-4xl sm:text-5xl md:text-7xl text-center">
                         <span className="text-thz-cyan">Physics</span>
@@ -510,47 +496,7 @@ export default function CoverHero() {
                 </div>
             )}
 
-            {/* Identity caption — shows immediately on load (not gated on
-                particle settlement), so recruiters see who this is within
-                ~1s while the title assembly plays out above it. */}
-            <motion.div
-                initial={{ opacity: 0, y: 10 }}
-                animate={captionVisible ? { opacity: 1, y: 0 } : { opacity: 0, y: 10 }}
-                transition={{ duration: 0.3 }}
-                className="absolute bottom-[18%] sm:bottom-[14%] left-0 right-0 text-center space-y-2 px-4"
-            >
-                <p className="font-display text-lg md:text-xl text-thz-amber/80 tracking-tight italic">
-                    Yuta Akase
-                </p>
-                <p className="font-mono text-[10px] md:text-xs text-zinc-500 tracking-[0.25em] uppercase">
-                    Kyoto University · M1 · Kawayama Lab
-                </p>
-            </motion.div>
-
-            {/* Scroll indicator */}
-            <motion.div
-                initial={{ opacity: 0, y: 0 }}
-                animate={
-                    ready
-                        ? { opacity: 1, y: [0, 6, 0] }
-                        : { opacity: 0, y: 0 }
-                }
-                transition={{
-                    opacity: { duration: 1, delay: 1.2 },
-                    y: {
-                        duration: 1.8,
-                        repeat: Infinity,
-                        ease: "easeInOut",
-                        delay: 1.2,
-                    },
-                }}
-                className="absolute bottom-6 left-1/2 -translate-x-1/2 flex flex-col items-center gap-1 text-zinc-500"
-            >
-                <span className="text-[10px] font-mono tracking-[0.3em] uppercase">
-                    scroll
-                </span>
-                <span className="text-xs">↓</span>
-            </motion.div>
+            {children}
         </section>
     );
 }
