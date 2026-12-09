@@ -89,7 +89,7 @@ export const SKILLS: { category: string; icon: string; items: SkillItem[] }[] = 
         items: [
             { name: "PyTorch", usedIn: "研究 / KK-Generation" },
             { name: "Physics-Informed Loss", usedIn: "研究 · 物理制約付き損失関数" },
-            { name: "Transformer 系モデル (Mask2Former)", usedIn: "KK-Generation · 図面の柱・梁検出" },
+            { name: "Transformer 系モデル", usedIn: "KK-Generation · 図面の検出・セグメンテーション" },
         ],
     },
     {
@@ -132,7 +132,7 @@ export const EXPERIENCES: Experience[] = [
         signature: "solution = f( customer's problem )",
         desc:
             "建築図面AI SaaS の業務委託エンジニア。建築会社が抱える課題を起点に、技術を手段として、それを解決するツールを届けています。新規プロダクトの立ち上げに新機能開発から携わり、モデル開発・アルゴリズム実装・エンドポイント・アプリ・基盤開発まで一通り担当しています。",
-        tech: ["Python", "PyTorch", "Mask2Former", "FastAPI", "Next.js", "AWS"],
+        tech: ["Python", "PyTorch", "FastAPI", "Next.js", "AWS"],
         achievements: [
             "建築会社の課題を起点に、新規プロダクトの立ち上げへ新機能開発から参画",
             "モデル開発・アルゴリズム・エンドポイント・アプリ・基盤のすべてを担当",
@@ -146,8 +146,8 @@ export const EXPERIENCES: Experience[] = [
 仕様を渡してくれる依頼元がいるわけではありません。会社として「ここに課題がある」と分かっている領域に対して、図面や業務のドメインを理解し、解決策をプロダクトの形に落とし込むところから自分の仕事にしています。技術的にも前例の少ないことへの挑戦です。
 
 ### Model → Algorithm → Endpoint → App → Platform
-- モデル開発: 構造伏図の柱・梁検出（アノテーション設計 → Mask2Former 転移学習）、電気設備図面のシンボル検出
-- アルゴリズム: 検出結果を活かす後処理（スケルトン化・連結成分分析・線分トレーシング）、ベクターPDF直読・符号マッチング
+- モデル開発: 建築図面を対象とした検出・セグメンテーションモデルの開発（アノテーション設計から転移学習まで）
+- アルゴリズム: モデルの出力を実務で使える形に変換する後処理と、図面データの解析
 - エンドポイント: FastAPI による本番 backend への統合
 - アプリ: 新規プロダクト（材料拾い出し）の新機能開発
 - 基盤: AWS（ECS Fargate / Terraform / GitHub Actions）上の CI/CD 運用、R&D ナレッジ基盤の認可設計
