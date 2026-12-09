@@ -42,6 +42,10 @@ function Layout(props: {
     title: string;
     description: string;
     route: "index" | "note";
+    url: string;
+    ogTitle?: string;
+    /** Absolute URL of the share card, when one exists. */
+    image?: string | null;
     math?: boolean;
     children: Child;
 }) {
@@ -54,9 +58,25 @@ function Layout(props: {
                 <meta name="viewport" content="width=device-width, initial-scale=1" />
                 <title>{props.title}</title>
                 <meta name="description" content={props.description} />
-                <meta property="og:title" content={props.title} />
+                <link rel="canonical" href={props.url} />
+                <meta property="og:site_name" content="notes/ — Yuta Akase" />
+                <meta property="og:locale" content="ja_JP" />
+                <meta property="og:url" content={props.url} />
+                <meta property="og:title" content={props.ogTitle ?? props.title} />
                 <meta property="og:description" content={props.description} />
                 <meta property="og:type" content={props.route === "note" ? "article" : "website"} />
+                {props.image ? (
+                    <>
+                        <meta property="og:image" content={props.image} />
+                        <meta property="og:image:type" content="image/png" />
+                        <meta property="og:image:width" content="1200" />
+                        <meta property="og:image:height" content="630" />
+                        <meta property="og:image:alt" content={props.ogTitle ?? props.title} />
+                        <meta name="twitter:card" content="summary_large_image" />
+                    </>
+                ) : (
+                    <meta name="twitter:card" content="summary" />
+                )}
                 <meta name="theme-color" content="#0B0D10" />
                 <link rel="preconnect" href="https://fonts.googleapis.com" />
                 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="" />
@@ -105,12 +125,13 @@ function Layout(props: {
     );
 }
 
-export function IndexPage({ posts }: { posts: ListRow[] }) {
+export function IndexPage({ posts, origin }: { posts: ListRow[]; origin: string }) {
     return (
         <Layout
             title="notes/ — Yuta Akase"
             description="研究と実装のノート、ときどき日々の考えごと。"
             route="index"
+            url={`${origin}/notes`}
         >
             <section class="idx">
                 <p class="crumb mono">
@@ -174,7 +195,15 @@ export function IndexPage({ posts }: { posts: ListRow[] }) {
     );
 }
 
-export function PostPage({ post, older, newer }: { post: PostRow; older: Neighbor | null; newer: Neighbor | null }) {
+export function PostPage({
+    post, older, newer, origin, image,
+}: {
+    post: PostRow;
+    older: Neighbor | null;
+    newer: Neighbor | null;
+    origin: string;
+    image: string | null;
+}) {
     const tags = parse<string[]>(post.tags, []);
     const toc = parse<TocItem[]>(post.toc, []);
     const date = jst(post.published_at);
@@ -182,8 +211,11 @@ export function PostPage({ post, older, newer }: { post: PostRow; older: Neighbo
     return (
         <Layout
             title={`${post.title} — notes/`}
+            ogTitle={post.title}
             description={post.summary}
             route="note"
+            url={`${origin}/notes/${post.slug}`}
+            image={image}
             math={post.body_html.includes('class="katex')}
         >
             <div class="note">

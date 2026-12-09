@@ -124,6 +124,7 @@ app.post("/api/posts/:id{[0-9]+}/publish", async (c) => {
     if (!SLUG.test(b.slug) || b.slug.length > 80) return c.json({ error: "slug は英小文字・数字・ハイフンのみ" }, 400);
     const id = Number(c.req.param("id"));
     const ts = now();
+    const prev = await c.env.DB.prepare(`SELECT slug FROM posts WHERE id = ?`).bind(id).first<{ slug: string }>();
     try {
         const [upd] = await c.env.DB.batch([
             c.env.DB.prepare(
@@ -144,6 +145,8 @@ app.post("/api/posts/:id{[0-9]+}/publish", async (c) => {
         if (String(e).includes("UNIQUE")) return c.json({ error: `slug "${b.slug}" は既に使われています` }, 409);
         throw e;
     }
+    // The editor uploads a new card next; drop the one left under an old slug.
+    if (prev && prev.slug !== b.slug) await c.env.IMAGES.delete(`og/${prev.slug}.png`);
     return c.json({ ok: true, slug: b.slug, url: `${c.env.PUBLIC_ORIGIN}/notes/${b.slug}` });
 });
 
@@ -164,8 +167,27 @@ app.post("/api/posts/:id{[0-9]+}/unpublish", async (c) => {
     return res.meta.changes ? c.json({ ok: true }) : notFound();
 });
 
+// Share card for a published post: PNG drawn by the editor, stored under the post's current slug.
+const MAX_OG = 2 * 1024 * 1024;
+const PNG_MAGIC = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
+app.put("/api/posts/:id{[0-9]+}/og", async (c) => {
+    if ((c.req.header("content-type") ?? "").split(";")[0].trim() !== "image/png") return c.json({ error: "png のみ" }, 415);
+    const buf = await c.req.arrayBuffer();
+    if (buf.byteLength > MAX_OG) return c.json({ error: "2MB まで" }, 413);
+    const head = new Uint8Array(buf, 0, Math.min(8, buf.byteLength));
+    if (!PNG_MAGIC.every((b, i) => head[i] === b)) return c.json({ error: "invalid png" }, 400);
+    const row = await c.env.DB.prepare(`SELECT slug FROM posts WHERE id = ? AND status = 'published'`)
+        .bind(Number(c.req.param("id")))
+        .first<{ slug: string }>();
+    if (!row) return notFound();
+    await c.env.IMAGES.put(`og/${row.slug}.png`, buf, { httpMetadata: { contentType: "image/png" } });
+    return c.json({ ok: true });
+});
+
 app.delete("/api/posts/:id{[0-9]+}", async (c) => {
     const id = Number(c.req.param("id"));
+    const row = await c.env.DB.prepare(`SELECT slug FROM posts WHERE id = ?`).bind(id).first<{ slug: string }>();
+    if (row) await c.env.IMAGES.delete(`og/${row.slug}.png`);
     await c.env.DB.batch([
         c.env.DB.prepare(`DELETE FROM revisions WHERE post_id = ?`).bind(id),
         c.env.DB.prepare(`DELETE FROM posts WHERE id = ?`).bind(id),

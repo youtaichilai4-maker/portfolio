@@ -61,7 +61,7 @@ app.get("/notes", (c) =>
                FROM posts WHERE status = 'published'
               ORDER BY published_at DESC`,
         ).all<ListRow>();
-        return c.html(<IndexPage posts={results} />);
+        return c.html(<IndexPage posts={results} origin={new URL(c.req.url).origin} />);
     }),
 );
 
@@ -76,6 +76,10 @@ app.get("/notes/:slug", async (c) => {
             .bind(slug)
             .first<PostRow>();
         if (!post) return notFound(c);
+        const origin = new URL(c.req.url).origin;
+        // The editor stores the share card on publish; ?v= changes with each upload so X/Slack refetch it.
+        const og = await c.env.IMAGES.head(`og/${post.slug}.png`);
+        const image = og ? `${origin}/og/${post.slug}.png?v=${og.uploaded.getTime().toString(36)}` : null;
         const [older, newer] = await c.env.DB.batch<Neighbor>([
             c.env.DB.prepare(
                 `SELECT slug, title FROM posts WHERE status = 'published' AND published_at < ?
@@ -87,7 +91,13 @@ app.get("/notes/:slug", async (c) => {
             ).bind(post.published_at),
         ]);
         return c.html(
-            <PostPage post={post} older={older.results[0] ?? null} newer={newer.results[0] ?? null} />,
+            <PostPage
+                post={post}
+                older={older.results[0] ?? null}
+                newer={newer.results[0] ?? null}
+                origin={origin}
+                image={image}
+            />,
         );
     });
 });
@@ -102,6 +112,19 @@ app.get("/img/*", async (c) => {
     obj.writeHttpMetadata(headers);
     headers.set("etag", obj.httpEtag);
     headers.set("cache-control", "public, max-age=31536000, immutable");
+    headers.set("x-content-type-options", "nosniff");
+    return new Response(obj.body, { headers });
+});
+
+// Share cards (og:image), one per published post.
+app.get("/og/:file{[a-z0-9-]{1,80}\\.png}", async (c) => {
+    const obj = await c.env.IMAGES.get(`og/${c.req.param("file")}`);
+    if (!obj) return notFound(c);
+    const headers = new Headers();
+    obj.writeHttpMetadata(headers);
+    headers.set("etag", obj.httpEtag);
+    // Overwritten in place on republish; the page links it with ?v=, so a day is safe.
+    headers.set("cache-control", "public, max-age=86400");
     headers.set("x-content-type-options", "nosniff");
     return new Response(obj.body, { headers });
 });

@@ -132,6 +132,9 @@ dialog::backdrop { background: rgba(5, 6, 8, 0.6); backdrop-filter: blur(4px); }
 .dlg-grid dt { color: var(--fg-3); }
 .dlg-grid dd { margin: 0; color: var(--fg-2); line-height: 1.7; }
 .dlg-grid .ok { color: var(--cyan); } .dlg-grid .ng { color: var(--amber); }
+.dlg-og { margin: 16px 22px 0; }
+.dlg-og img { display: block; width: 100%; height: auto; aspect-ratio: 1200 / 630; border: 1px solid var(--line); border-radius: 10px; background: var(--ink-2); }
+.dlg-og figcaption { margin-top: 6px; font-family: var(--mono); font-size: 11px; color: var(--fg-3); }
 .dlg-err { margin: 0; padding: 12px 22px 0; font-family: var(--mono); font-size: 12px; color: var(--amber); }
 .dlg-f { display: flex; justify-content: flex-end; gap: 8px; padding: 14px 16px; }
 .ghost { font-family: var(--mono); font-size: 12px; color: var(--fg-2); background: transparent; border: 1px solid var(--line-2); border-radius: 8px; height: 36px; padding: 0 14px; cursor: pointer; }

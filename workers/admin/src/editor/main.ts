@@ -2,6 +2,7 @@ import "../../../../public/notes-assets/notes.css";
 import "katex/dist/katex.min.css";
 import "./style.css";
 import { render, esc, loadHighlighter, type Rendered, type Meta } from "./render";
+import { drawOg } from "./og";
 
 /* ───────── tiny DOM helpers ───────── */
 const $ = <T extends Element = HTMLElement>(s: string) => document.querySelector(s) as T;
@@ -538,6 +539,16 @@ addEventListener("beforeunload", (e) => {
     if (localDirty || $("#status").dataset.s === "saving") e.preventDefault();
 });
 
+/* ───────── share card (og:image) ───────── */
+const ogInput = (meta: Meta, slug: string, publishedAt: string | null, readingMin: number) => ({
+    title: meta.title, slug, tags: meta.tags, readingMin,
+    date: (publishedAt ? jstDate(publishedAt) : jstDate(new Date().toISOString())).replaceAll("-", "."),
+});
+async function uploadOg(id: number, png: Blob) {
+    const res = await fetch(`/api/posts/${id}/og`, { method: "PUT", body: png, headers: { "content-type": "image/png" } });
+    if (!res.ok) throw new Error(`og: HTTP ${res.status}`);
+}
+
 /* ───────── publish / unpublish / delete ───────── */
 const dlg = $<HTMLDialogElement>("#dlg");
 function openPublish() {
@@ -557,10 +568,18 @@ function openPublish() {
         <dt>cache</dt><dd>公開ページのキャッシュは数分以内に入れ替わる</dd>
         <dt>checks</dt><dd>${chk(!!m.title, "title")}　${chk(slugOk, "slug")}　${chk(!!m.summary, "summary")}<br>${chk(true, `figures sandboxed (${R.figures})`)}　${chk(!uploading, `images on R2 (${imgs})`)}</dd>
       </dl>
+      <figure class="dlg-og"><img id="dlg-og" alt="共有カードのプレビュー" width="1200" height="630"><figcaption>share card · X / Slack などで表示される画像</figcaption></figure>
       <p class="dlg-err" id="dlg-err"></p>
       <div class="dlg-f"><button type="button" class="ghost" id="dlg-x">cancel</button><button type="button" class="pub" id="dlg-ok" ${blocking ? "disabled" : ""}>publish <kbd>⌘↵</kbd></button></div>`;
     if (blocking) $("#dlg-err").textContent = !m.title ? "title を入れてください" : !slugOk ? "slug は英小文字・数字・ハイフンのみ" : "画像のアップロード中です";
     dlg.showModal();
+    const ogImg = $<HTMLImageElement>("#dlg-og");
+    drawOg(ogInput(m, slug, cur.published_at, R.readingMin))
+        .then((b) => {
+            ogImg.src = URL.createObjectURL(b);
+            ogImg.onload = () => URL.revokeObjectURL(ogImg.src);
+        })
+        .catch(() => {});
     ($("#dlg-ok") as HTMLButtonElement).disabled ? $("#dlg-x").focus() : $("#dlg-ok").focus();
     $("#dlg-x").onclick = () => dlg.close();
     $("#dlg-ok").onclick = doPublish;
@@ -587,9 +606,13 @@ async function doPublish() {
                 md, html: r.html, toc: r.toc, title: r.meta.title, slug, summary: r.meta.summary, tags: r.meta.tags, reading_min: r.readingMin,
             }),
         });
+        cur = await api<Post>(`/api/posts/${cur.id}`);
+        // A missing card only downgrades the share preview; the post itself is already live.
+        const ogFail = await drawOg(ogInput(r.meta, slug, cur.published_at, r.readingMin))
+            .then((b) => uploadOg(cur!.id, b))
+            .then(() => false, () => true);
         dlg.close();
         emit();
-        cur = await api<Post>(`/api/posts/${cur.id}`);
         const item = posts.find((p) => p.id === cur!.id);
         if (item) Object.assign(item, { status: "published", slug: cur.slug, title: r.meta.title, published_at: cur.published_at, dirty: false });
         setTimeout(() => {
@@ -598,7 +621,7 @@ async function doPublish() {
             doRender();
             $("#outPane").classList.add("flash");
             setTimeout(() => $("#outPane").classList.remove("flash"), 1300);
-            toast(`published → <a href="${esc(res.url)}" target="_blank" rel="noopener">${esc(res.url)}</a>`);
+            toast(`published → <a href="${esc(res.url)}" target="_blank" rel="noopener">${esc(res.url)}</a>${ogFail ? "（共有カードの保存に失敗。再変換で作り直せます）" : ""}`, ogFail);
         }, 900);
     } catch (e) {
         $("#dlg-err").textContent = (e as Error).message;
@@ -648,13 +671,14 @@ document.addEventListener("click", (e) => {
 // Re-render every published post with the current pipeline (e.g. after a theme change).
 $("#rerender").addEventListener("click", async () => {
     const pub = posts.filter((p) => p.status === "published");
-    if (!pub.length || !confirm(`公開中の ${pub.length} 件を現在の変換処理で作り直しますか？（本文は変わりません）`)) return;
+    if (!pub.length || !confirm(`公開中の ${pub.length} 件を現在の変換処理で作り直しますか？（本文は変わりません。共有カードも作り直します）`)) return;
     let n = 0;
     for (const p of pub) {
         try {
             const full = await api<Post>(`/api/posts/${p.id}`);
             const r = render(full.body_md);
             await api(`/api/posts/${p.id}/rerender`, { method: "POST", body: JSON.stringify({ html: r.html, toc: r.toc }) });
+            await uploadOg(p.id, await drawOg(ogInput(r.meta, full.slug, full.published_at, r.readingMin)));
             n++;
         } catch (e) {
             toast(`${esc(p.slug)}: ${esc((e as Error).message)}`, true);
