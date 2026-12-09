@@ -1,9 +1,5 @@
 "use client";
 
-import { motion } from "framer-motion";
-import { ReactNode } from "react";
-import ParticleTitle from "./ParticleTitle";
-
 // Math equations that play in the background of big titles — semiconductor
 // physics / drift-diffusion / THz imaging flavor. Positioning is semi-random
 // via a seeded pattern so each section has a distinct backdrop.
@@ -102,59 +98,6 @@ export function EquationBackdrop({
                     {eq.expr}
                 </span>
             ))}
-        </div>
-    );
-}
-
-export default function TitleWithEquations({
-    palette,
-    children,
-    subtitle,
-    chapter,
-}: {
-    palette: keyof typeof EQ_PALETTES;
-    /** The section heading text (string) */
-    children: string;
-    subtitle?: ReactNode;
-    chapter?: string;
-}) {
-    return (
-        <div className="relative px-4 sm:px-6">
-            <div className="max-w-[1440px] mx-auto relative py-8 sm:py-10">
-                <EquationBackdrop palette={palette} />
-                {/* Solid backdrop behind the label/title/caption — matches the
-                    section background so it silently occludes any equation
-                    glyphs that would otherwise sit behind the text instead of
-                    around it (confirmed collision at 390/768/1440px). */}
-                <div className="relative bg-slate-ink">
-                    {chapter && (
-                        <div className="mb-3 flex items-baseline gap-3">
-                            <span className="font-mono text-[10px] text-thz-cyan tracking-[0.3em] uppercase">
-                                {chapter}
-                            </span>
-                            <span className="h-px flex-1 bg-slate-line" />
-                        </div>
-                    )}
-                    <ParticleTitle
-                        text={children}
-                        fontSize={84}
-                        fontWeight={700}
-                        trigger="view"
-                        as="h2"
-                    />
-                    {subtitle && (
-                        <motion.div
-                            initial={{ opacity: 0, y: 8 }}
-                            whileInView={{ opacity: 1, y: 0 }}
-                            viewport={{ once: false }}
-                            transition={{ duration: 0.6, delay: 0.2 }}
-                            className="mt-2"
-                        >
-                            {subtitle}
-                        </motion.div>
-                    )}
-                </div>
-            </div>
         </div>
     );
 }

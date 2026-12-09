@@ -1,80 +1,84 @@
 "use client";
 
-import { motion, useScroll, useTransform } from "framer-motion";
+import { motion, useScroll, useSpring } from "framer-motion";
 import { useEffect, useState } from "react";
 import { PROFILE } from "../data";
-import MagneticLink from "./MagneticLink";
 
+// File-tree navigation. The current section is underlined as you scroll, and a
+// hairline under the bar shows how far down the page you are.
 // `notes/` is a directory, not a section: it leaves the page for /notes
 // (rendered by the Cloudflare Worker from D1), so it is a plain link.
 const navItems = [
-    { label: "Intro", href: "#intro", file: "md", hideOnPhone: true },
-    { label: "About", href: "#about", file: "md", hideOnPhone: false },
-    { label: "Skills", href: "#skills", file: "md", hideOnPhone: false },
-    { label: "Experiences", href: "#experiences", file: "md", hideOnPhone: false },
-    { label: "Notes", href: "/notes", file: "dir", hideOnPhone: false },
+    { id: "intro", label: "intro.md", href: "#intro", hideOnPhone: true },
+    { id: "about", label: "about.md", href: "#about", hideOnPhone: false },
+    { id: "work", label: "experiences/", href: "#work", hideOnPhone: false },
+    { id: "skills", label: "skills.md", href: "#skills", hideOnPhone: false },
+    { id: "notes", label: "notes/", href: "/notes", hideOnPhone: false },
 ] as const;
 
 export default function Navigation() {
     const [scrolled, setScrolled] = useState(false);
-    const { scrollY } = useScroll();
-    const navOpacity = useTransform(scrollY, [0, 100], [0.95, 1]);
-    const navBlur = useTransform(scrollY, [0, 100], [0, 10]);
+    const [active, setActive] = useState<string>("");
+    const { scrollYProgress } = useScroll();
+    const progress = useSpring(scrollYProgress, { stiffness: 140, damping: 30, restDelta: 0.001 });
 
     useEffect(() => {
-        const handleScroll = () => {
-            setScrolled(window.scrollY > 50);
+        const onScroll = () => setScrolled(window.scrollY > 40);
+        onScroll();
+        window.addEventListener("scroll", onScroll, { passive: true });
+        const io = new IntersectionObserver(
+            (es) => es.forEach((e) => e.isIntersecting && setActive(e.target.id)),
+            { rootMargin: "-45% 0px -50% 0px" },
+        );
+        ["cover", "intro", "about", "work", "skills"].forEach((id) => {
+            const el = document.getElementById(id);
+            if (el) io.observe(el);
+        });
+        return () => {
+            window.removeEventListener("scroll", onScroll);
+            io.disconnect();
         };
-        window.addEventListener("scroll", handleScroll);
-        return () => window.removeEventListener("scroll", handleScroll);
     }, []);
 
     return (
-        <motion.nav
-            initial={{ y: -100 }}
-            animate={{ y: 0 }}
-            transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
-            style={{
-                opacity: navOpacity,
-                backdropFilter: `blur(${navBlur}px)`,
-            }}
-            className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 ${
-                scrolled
-                    ? "py-3 bg-slate-ink/70 border-b border-slate-line backdrop-blur-md"
-                    : "py-5"
+        <nav
+            aria-label="サイト"
+            className={`fixed inset-x-0 top-0 z-50 transition-[background-color,border-color,padding] duration-500 ${
+                scrolled ? "border-b border-slate-line/80 bg-slate-ink/75 py-3 backdrop-blur-md" : "border-b border-transparent py-5"
             }`}
         >
-            <div className="max-w-[1440px] mx-auto px-4 sm:px-6">
-                <div className="flex justify-between items-center gap-3">
-                    <MagneticLink
-                        href="#cover"
-                        strength={8}
-                        className="font-mono text-xs sm:text-sm text-thz-amber hover:text-thz-cyan transition-colors inline-block whitespace-nowrap"
-                    >
-                        {PROFILE.name.toLowerCase().replace(" ", "_")}
-                    </MagneticLink>
-
-                    <div className="flex gap-3 sm:gap-6">
-                        {navItems.map((item) => (
-                            <MagneticLink
-                                key={item.href}
+            <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-6 sm:px-10">
+                <a href="#cover" className="whitespace-nowrap font-mono text-xs sm:text-sm text-thz-amber transition-colors hover:text-thz-cyan">
+                    {PROFILE.name.toLowerCase().replace(" ", "_")}
+                </a>
+                <div className="flex gap-3 sm:gap-7">
+                    {navItems.map((item) => {
+                        const on = active === item.id;
+                        return (
+                            <a
+                                key={item.id}
                                 href={item.href}
-                                strength={10}
-                                className={`font-mono text-[10px] sm:text-xs md:text-sm text-zinc-400 hover:text-thz-cyan transition-colors whitespace-nowrap ${
+                                aria-current={on ? "true" : undefined}
+                                className={`relative whitespace-nowrap py-1 font-mono text-[11px] sm:text-xs md:text-[13px] transition-colors ${
                                     item.hideOnPhone ? "hidden sm:inline-block" : "inline-block"
-                                }`}
+                                } ${on ? "text-zinc-50" : "text-zinc-400 hover:text-thz-cyan"}`}
                             >
-                                {item.label.toLowerCase()}
-                                {item.file === "dir" ? (
-                                    <span className="text-thz-cyan">/</span>
-                                ) : (
-                                    ".md"
-                                )}
-                            </MagneticLink>
-                        ))}
-                    </div>
+                                {item.label}
+                                <span
+                                    className={`absolute inset-x-0 -bottom-0.5 h-px origin-left bg-thz-cyan transition-transform duration-500 ${
+                                        on ? "scale-x-100" : "scale-x-0"
+                                    }`}
+                                />
+                            </a>
+                        );
+                    })}
                 </div>
             </div>
-        </motion.nav>
+            <motion.span
+                aria-hidden
+                style={{ scaleX: progress }}
+                className="absolute inset-x-0 bottom-0 h-px origin-left bg-gradient-to-r from-thz-cyan via-thz-amber to-thz-cyan"
+            />
+        </nav>
     );
 }

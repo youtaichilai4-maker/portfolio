@@ -11,7 +11,7 @@ const config: Config = {
             fontFamily: {
                 mono: ["var(--font-jetbrains-mono)", "Courier New", "monospace"],
                 sans: ["var(--font-inter-tight)", "Inter", "system-ui", "sans-serif"],
-                display: ["var(--font-fraunces)", "Fraunces", "Georgia", "serif"],
+                display: ["var(--font-fraunces)", "Fraunces", "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif JP", "Georgia", "serif"],
             },
             colors: {
                 "neon-cyan": "#06b6d4",
